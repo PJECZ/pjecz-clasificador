@@ -8,6 +8,7 @@ from comunes.config import pass_config
 from comunes.funciones import validar_email, validar_fecha, validar_rama
 from clientes.clientes import Clientes
 from buzones.buzon import Buzon
+from comunes import oauth2
 
 
 @click.group()
@@ -99,7 +100,42 @@ def leer_clasificar_responder(config):
     sys.exit(0)
 
 
+@cli.command()
+@pass_config
+def autorizar(config):
+    """ Autorizar el buzón con OAuth2 (abre el navegador, solo una vez) """
+    click.echo(f"Voy a autorizar {config.email_direccion} con OAuth2...")
+    click.echo(f"Inicie sesión en el navegador con la cuenta {config.email_direccion}")
+    try:
+        oauth2.autorizar(config)
+        click.echo(f"Token guardado en {config.oauth2_token_ruta}")
+    except Exception as error:
+        click.echo(str(error))
+        sys.exit(1)
+    sys.exit(0)
+
+
+@cli.command()
+@click.option("--cantidad", default=10, type=int, help="Cantidad de mensajes a mostrar")
+@pass_config
+def probar(config, cantidad):
+    """ Probar la conexión al buzón, solo lectura, SIN marcar mensajes como leídos """
+    click.echo(f"Voy a probar {config.email_direccion} ({config.autenticacion})...")
+    try:
+        with oauth2.imap_mailbox(config) as mailbox:
+            estado = mailbox.folder.status("INBOX")
+            click.echo(f"INBOX: {estado.get('MESSAGES')} mensajes, {estado.get('UNSEEN')} no leídos")
+            for msg in mailbox.fetch(limit=cantidad, reverse=True, mark_seen=False, headers_only=True):
+                click.echo(f"  {msg.date_str} | {msg.from_} | {msg.subject}")
+    except Exception as error:
+        click.echo(str(error))
+        sys.exit(1)
+    sys.exit(0)
+
+
 cli.add_command(informar)
 cli.add_command(leer)
 cli.add_command(leer_clasificar)
 cli.add_command(leer_clasificar_responder)
+cli.add_command(autorizar)
+cli.add_command(probar)

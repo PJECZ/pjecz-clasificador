@@ -2,10 +2,11 @@
 Buzones, Buzon
 """
 import logging
-from imap_tools import MailBox, AND
+from imap_tools import AND
 
 from buzones.mensaje import Mensaje
 from buzones.adjunto import Adjunto
+from comunes.oauth2 import imap_mailbox
 
 bitacora = logging.getLogger(__name__)
 bitacora.setLevel(logging.INFO)
@@ -32,7 +33,7 @@ class Buzon:
     def leer_mensajes(self):
         """Leer los mensajes en el buzón"""
         if self.ya_leidos is False:
-            with MailBox(self.config.servidor_imap).login(self.config.email_direccion, self.config.email_contrasena) as mailbox:
+            with imap_mailbox(self.config) as mailbox:
                 for msg in mailbox.fetch(AND(seen=False)):
                     adjuntos = []
                     for adj in msg.attachments:
