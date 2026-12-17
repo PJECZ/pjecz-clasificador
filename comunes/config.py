@@ -29,6 +29,9 @@ class Config:
         self.depositos_acuse_contenido = ""
         self.email_direccion = ""
         self.email_contrasena = ""
+        self.autenticacion = "contrasena"  # contrasena u oauth2
+        self.oauth2_credenciales_ruta = "credentials.json"
+        self.oauth2_token_ruta = ""
         self.google_sheets_api_spreadsheet_id = ""
         self.google_sheets_api_rango = ""
         self.google_sheets_api_columna_autoridad = ""
@@ -69,7 +72,21 @@ class Config:
             if "depositos_acuse_contenido" in settings[self.rama]:
                 self.depositos_acuse_contenido = settings[self.rama]["depositos_acuse_contenido"]
             self.email_direccion = settings[self.rama]["email_direccion"]
-            self.email_contrasena = settings[self.rama]["email_contrasena"]
+            if "email_contrasena" in settings[self.rama]:
+                self.email_contrasena = settings[self.rama]["email_contrasena"]
+            # Autenticación: se puede definir en [global] y sobreescribir en la rama
+            for clave in ("autenticacion", "oauth2_credenciales_ruta", "oauth2_token_ruta"):
+                if clave in settings[self.rama]:
+                    setattr(self, clave, settings[self.rama][clave])
+                elif clave in settings["global"]:
+                    setattr(self, clave, settings["global"][clave])
+            self.autenticacion = self.autenticacion.strip().lower()
+            if self.oauth2_token_ruta == "" or "{rama}" in self.oauth2_token_ruta:
+                self.oauth2_token_ruta = (self.oauth2_token_ruta or "token-{rama}.json").format(rama=self.rama)
+            if self.autenticacion not in ("contrasena", "oauth2"):
+                raise Exception("ERROR: autenticacion debe ser contrasena u oauth2")
+            if self.autenticacion == "contrasena" and self.email_contrasena == "":
+                raise Exception(f"ERROR: Falta email_contrasena para la rama {self.rama}")
             if "google_sheets_api_spreadsheet_id" in settings[self.rama]:
                 self.google_sheets_api_spreadsheet_id = settings[self.rama]["google_sheets_api_spreadsheet_id"]
             if "google_sheets_api_rango" in settings[self.rama]:

@@ -2,6 +2,8 @@
 Buzones, Acuse
 """
 import smtplib
+
+from comunes.oauth2 import smtp_login
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from jinja2 import Environment, FileSystemLoader
@@ -72,7 +74,7 @@ class Acuse:
                 server.ehlo()
                 server.starttls()
                 server.ehlo()
-                server.login(self.config.email_direccion, self.config.email_contrasena)
+                smtp_login(server, self.config)
                 server.sendmail(self.config.email_direccion, email, mensaje.as_string())
             except Exception:
                 raise Exception("AVISO: Fallo en el envío de mensaje por correo electrónico.")
